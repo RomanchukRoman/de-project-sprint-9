@@ -1,13 +1,43 @@
-# Проект 9-го спринта
+# Проект 9 спринта
 
-### Как работать с репозиторием
-1. В вашем GitHub-аккаунте автоматически создастся репозиторий `de-project-sprint-9` после того, как вы привяжете свой GitHub-аккаунт на Платформе.
-2. Скопируйте репозиторий на свой компьютер. В качестве пароля укажите ваш `Access Token`, который нужно получить на странице [Personal Access Tokens](https://github.com/settings/tokens)):
-	* `git clone https://github.com/{{ username }}/de-project-sprint-9.git`
-3. Перейдите в директорию с проектом: 
-	* `cd de-project-sprint-9`
-4. Выполните проект и сохраните получившийся код в локальном репозитории:
-	* `git add .`
-	* `git commit -m 'my best commit'`
-5. Обновите репозиторий в вашем GitHub-аккаунте:
-	* `git push origin main`
+В репозитории три сервиса: STG, DDS и CDM. Они обрабатывают заказы по цепочке.
+
+## Архитектура
+
+Генератор кладёт сырой заказ в Kafka. STG сохраняет его в PostgreSQL, дополняет данными пользователя, ресторана и категории блюда из Redis и отправляет обогащённый заказ дальше. DDS забирает закрытый заказ, пишет детальный слой и своё сообщение. CDM читает это сообщение и обновляет витрины.
+
+```
+заказ из генератора
+    → Kafka: stg-service-orders
+        → service_stg
+            → PostgreSQL, схема stg
+            → Redis: пользователь, ресторан, меню
+            → Kafka: order-service_orders
+                → service_dds
+                    → PostgreSQL, схема dds
+                    → Kafka: dds-service-orders
+                        → service_cdm
+                            → PostgreSQL, схема cdm
+```
+
+STG пишет в `stg.order_events` через upsert по `object_id`. DDS берёт только заказы со статусом `CLOSED`. В DDS лежат хабы, линки и сателлиты: пользователь, ресторан, заказ, блюдо, категория. В CDM две витрины: сколько раз пользователь заказывал блюдо и сколько заказов было с блюдами категории.
+
+Повторная обработка того же заказа обновляет строку в STG, не создаёт дубли в DDS и не увеличивает счётчики в CDM.
+
+Код сервисов: `solution/service_stg`, `solution/service_dds` и `solution/service_cdm`. SQL таблиц: `sql/`. Helm-чарты лежат рядом с сервисами в `app/`.
+
+## Образы
+
+- DDS: `cr.yandex/crpcceseg270ighc16su/dds_service:latest`
+- CDM: `cr.yandex/crpcceseg270ighc16su/cdm_service:latest`
+
+## Локальный запуск
+
+```bash
+cd solution
+cp .env.example .env
+# заполнить доступы к Kafka, PostgreSQL и Redis
+docker compose up --build
+```
+
+Проверка: `http://127.0.0.1:5011/health`, `http://127.0.0.1:5012/health` и `http://127.0.0.1:5013/health`.

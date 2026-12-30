@@ -1,3 +1,4 @@
+import time
 from contextlib import contextmanager
 from typing import Generator
 
@@ -23,6 +24,7 @@ class PgConnect:
             password={pw}
             target_session_attrs=read-write
             sslmode={sslmode}
+            connect_timeout=15
         """.format(
             host=self.host,
             port=self.port,
@@ -31,9 +33,21 @@ class PgConnect:
             pw=self.pw,
             sslmode=self.sslmode)
 
+    def _connect(self) -> Connection:
+        last_error = None
+        for attempt in range(3):
+            try:
+                return psycopg.connect(self.url())
+            except psycopg.Error as err:
+                last_error = err
+                if attempt == 2:
+                    break
+                time.sleep(2)
+        raise last_error
+
     @contextmanager
     def connection(self) -> Generator[Connection, None, None]:
-        conn = psycopg.connect(self.url())
+        conn = self._connect()
         try:
             yield conn
             conn.commit()

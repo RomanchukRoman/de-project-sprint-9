@@ -1,0 +1,34 @@
+import logging
+
+from apscheduler.schedulers.background import BackgroundScheduler
+from flask import Flask
+
+from app_config import AppConfig
+from stg_loader.repository import StgRepository
+from stg_loader.stg_message_processor_job import StgMessageProcessor
+
+app = Flask(__name__)
+
+
+@app.get('/health')
+def health():
+    return 'healthy'
+
+
+if __name__ == '__main__':
+    app.logger.setLevel(logging.DEBUG)
+
+    config = AppConfig()
+    proc = StgMessageProcessor(
+        consumer=config.kafka_consumer(),
+        producer=config.kafka_producer(),
+        redis_client=config.redis_client(),
+        stg_repository=StgRepository(config.pg_warehouse_db()),
+        logger=app.logger,
+    )
+
+    scheduler = BackgroundScheduler()
+    scheduler.add_job(func=proc.run, trigger="interval", seconds=25)
+    scheduler.start()
+
+    app.run(debug=True, host='0.0.0.0', use_reloader=False)

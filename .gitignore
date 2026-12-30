@@ -126,3 +126,11 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# My
+/sprint
+*.pdf
+AGENTS.md
+*.crt
+.DS_Store
+my_image/

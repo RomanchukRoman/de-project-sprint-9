@@ -1,0 +1,44 @@
+replicaCount: 1
+
+image:
+  repository: "cr.yandex/<YC_REGISTRY_ID>/cdm_service"
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+containerPort: 5000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  runAsNonRoot: true
+  runAsUser: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+config:
+  KAFKA_HOST: ""
+  KAFKA_PORT: "9091"
+  KAFKA_CONSUMER_USERNAME: ""
+  KAFKA_CONSUMER_PASSWORD: ""
+  KAFKA_CONSUMER_GROUP: "cdm-service-group"
+  KAFKA_SOURCE_TOPIC: "dds-service-orders"
+  PG_WAREHOUSE_HOST: ""
+  PG_WAREHOUSE_PORT: "6432"
+  PG_WAREHOUSE_DBNAME: "sprint9dwh"
+  PG_WAREHOUSE_USER: ""
+  PG_WAREHOUSE_PASSWORD: ""
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+podAnnotations: {}
+
+resources:
+  limits:
+    cpu: 100m
+    memory: 128Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
