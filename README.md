@@ -28,8 +28,9 @@ STG пишет в `stg.order_events` через upsert по `object_id`. DDS б�
 
 ## Образы
 
-- DDS: `cr.yandex/crpcceseg270ighc16su/dds_service:latest`
-- CDM: `cr.yandex/crpcceseg270ighc16su/cdm_service:latest`
+- STG: [stg_service](https://console.yandex.cloud/folders/b1gjlfc7r0jm3ulj4c6o/container-registry/registries/crpcceseg270ighc16su/overview/stg_service/image)
+- DDS: [dds_service](https://console.yandex.cloud/folders/b1gjlfc7r0jm3ulj4c6o/container-registry/registries/crpcceseg270ighc16su/overview/dds_service/image)
+- CDM: [cdm_service](https://console.yandex.cloud/folders/b1gjlfc7r0jm3ulj4c6o/container-registry/registries/crpcceseg270ighc16su/overview/cdm_service/image)
 
 ## Локальный запуск
 
